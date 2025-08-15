@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OshoLife – Gentle AI Guide</title>
+  <meta name="description" content="A gentle, Osho-inspired AI companion for reflections, life lessons, and simple meditations. Runs fully in your browser (no server)." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%236256F6'/%3E%3Cpath d='M20 38c6 6 18 6 24 0' stroke='white' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='24' cy='26' r='3' fill='white'/%3E%3Ccircle cx='40' cy='26' r='3' fill='white'/%3E%3C/svg%3E" />
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html,body{height:100%;}
+    .glass{background:rgba(255,255,255,.7);backdrop-filter: blur(10px);} 
+    .fade-in{animation:fade .3s ease;} @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+    .chat-scroll{scroll-behavior:smooth}
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-violet-100 via-rose-50 to-indigo-100">
+  <header class="sticky top-0 z-10 glass shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
+      <div class="w-9 h-9 rounded-2xl bg-indigo-600 flex items-center justify-center text-white font-bold">O</div>
+      <div class="flex-1">
+        <h1 class="text-lg font-semibold text-slate-800">OshoLife – Gentle AI Guide</h1>
+        <p class="text-xs text-slate-600">Osho‑inspired reflections, life lessons, and simple meditations. Offline & free.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btnSupport" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-sm hover:bg-indigo-700">Support</button>
+        <button id="btnExport" class="px-3 py-1.5 rounded-xl bg-white border text-sm hover:bg-slate-50">Export chat</button>
+        <button id="btnClear" class="px-3 py-1.5 rounded-xl bg-white border text-sm hover:bg-slate-50">Clear</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pb-28 pt-4">
+    <section class="grid md:grid-cols-3 gap-4">
+      <aside class="md:col-span-1 glass rounded-2xl p-4 shadow fade-in">
+        <h2 class="font-semibold text-slate-800 mb-2">Quick prompts</h2>
+        <div class="flex flex-wrap gap-2" id="quickPrompts"></div>
+        <div class="mt-4 text-xs text-slate-600 leading-relaxed">
+          <p><span class="font-semibold">Note:</span> This assistant offers general wellbeing reflections and is not a substitute for professional advice. If you are in crisis or feel unsafe, seek local emergency help.</p>
+        </div>
+      </aside>
+
+      <section class="md:col-span-2 glass rounded-2xl p-0 shadow overflow-hidden fade-in">
+        <div id="chat" class="chat-scroll h-[60vh] overflow-y-auto p-4 space-y-3 bg-white/70"></div>
+        <div class="border-t bg-white/80 p-3">
+          <form id="chatForm" class="flex items-end gap-2">
+            <textarea id="userInput" rows="2" placeholder="Ask about purpose, relationships, meditation, letting go…" class="flex-1 resize-y rounded-2xl border p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            <button class="px-4 py-2 rounded-2xl bg-indigo-600 text-white hover:bg-indigo-700">Send</button>
+          </form>
+          <div class="flex items-center justify-between mt-2 text-xs text-slate-500">
+            <span>Runs 100% in your browser · No login · No tracking</span>
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="cbLong" class="rounded border" />
+              <span>Deeper responses</span>
+            </label>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section class="mt-6 grid md:grid-cols-3 gap-4">
+      <div class="glass rounded-2xl p-4">
+        <h3 class="font-semibold text-slate-800">Practice of the day</h3>
+        <p class="text-sm text-slate-600" id="practice"></p>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <h3 class="font-semibold text-slate-800">Osho‑style nudge</h3>
+        <p class="text-sm text-slate-600" id="nudge"></p>
+      </div>
+      <div class="glass rounded-2xl p-4">
+        <h3 class="font-semibold text-slate-800">Short quote</h3>
+        <p class="text-sm text-slate-600 italic" id="quote"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Support Modal -->
+  <div id="supportModal" class="fixed inset-0 hidden items-center justify-center bg-black/40 p-4">
+    <div class="max-w-md w-full rounded-2xl bg-white p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h4 class="font-semibold text-slate-800">Support this project</h4>
+        <button id="closeSupport" class="text-slate-500 hover:text-slate-700">✕</button>
+      </div>
+      <p class="text-sm text-slate-600">This is a free, open web app. If you find it helpful, you can support future improvements.</p>
+      <div class="space-y-2 text-sm">
+        <a id="donateLink" href="#" target="_blank" class="block w-full text-center rounded-xl border p-2 hover:bg-slate-50">Donate / Tip (set your link)</a>
+        <a href="#" class="block w-full text-center rounded-xl border p-2 hover:bg-slate-50" id="shareBtn">Share with friends</a>
+      </div>
+      <p class="text-xs text-slate-500">Tip link placeholder. Replace <code>donateLink</code> in the HTML with your UPI/PayPal/BuyMeACoffee URL.</p>
+    </div>
+  </div>
+
+  <script>
+  // ======= Small Osho-inspired corpus (paraphrased + short quotes under 25 words) =======
+  const oshoCorpus = {
+    quotes: [
+      { text: "The real question is not whether life exists after death; the real question is whether you are alive before death.", tags: ["presence","aliveness","mindfulness"] },
+      { text: "Be — don't try to become.", tags: ["authenticity","acceptance","being"] },
+      { text: "Courage is a love affair with the unknown.", tags: ["courage","fear","change"] },
+      { text: "Love is the goal; life is the journey.", tags: ["love","relationships","purpose"] },
+      { text: "Meditation is your nature — simply remove the noise.", tags: ["meditation","silence","mind"] },
+      { text: "Drop the past and the future — only this moment breathes.", tags: ["presence","now","mindfulness"] },
+      { text: "When you accept yourself, the whole existence accepts you.", tags: ["self","acceptance","healing"] },
+    ],
+    lessons: [
+      {
+        title: "Witnessing the mind",
+        tags: ["anxiety","overthinking","mindfulness","meditation"],
+        summary: "Create distance from thoughts through relaxed witnessing.",
+        steps: [
+          "Sit comfortably. Let the spine be easy, not stiff.",
+          "Breathe naturally and watch thoughts like clouds passing.",
+          "Do not push or chase. Just notice and label: 'thinking', 'feeling'.",
+          "Rest attention in sensations of breath or the body.",
+          "After 7–10 minutes, place a hand on the heart and say: 'I am here'."
+        ],
+        reflection: "Witnessing brings clarity and softness. You are not the storm; you are the sky in which it happens."
+      },
+      {
+        title: "From fear to curiosity",
+        tags: ["fear","change","career","decisions","courage"],
+        summary: "Transform tightness into a playful exploration.",
+        steps: [
+          "Name the fear precisely on paper.",
+          "List one tiny experiment that explores the edge without big risk.",
+          "Set a timer for 10 minutes and act — small, concrete, reversible.",
+          "Celebrate effort, not outcome. Leave a playful note for your future self."
+        ],
+        reflection: "Courage grows when you meet the unknown in small, loving steps."
+      },
+      {
+        title: "Loving-kindness inward",
+        tags: ["self-love","shame","healing","relationships"],
+        summary: "Turn warmth toward yourself first, then outward.",
+        steps: [
+          "Place a hand on your chest and feel the breath.",
+          "Whisper: 'May I be gentle with myself today.'",
+          "Visualize someone you care for and send the same wish.",
+          "Visualize a difficult person and send a lighter version: 'May you be well.'"
+        ],
+        reflection: "Softness with yourself is the soil where love can grow for others."
+      },
+      {
+        title: "Letting go of the past",
+        tags: ["past","regret","guilt","healing"],
+        summary: "A simple ritual to acknowledge, learn, and release.",
+        steps: [
+          "Write the event in three lines: facts, feelings, learning.",
+          "Breathe out slowly and say: 'I release what is not mine to carry.'",
+          "If possible, tear the paper and recycle — symbolic closure.",
+          "Do one kind action for your present self now."
+        ],
+        reflection: "The past is a teacher, not a prison."
+      },
+      {
+        title: "Silence between words",
+        tags: ["communication","relationships","conflict"],
+        summary: "Pause creates understanding and care in dialogue.",
+        steps: [
+          "Before replying, take one full breath.",
+          "Reflect back what you heard: 'It sounds like…'",
+          "Ask: 'What matters most to you here?'",
+          "Offer your truth with warmth and brevity."
+        ],
+        reflection: "In the space between words, love becomes audible."
+      }
+    ],
+    practices: [
+      "Try 5 minutes of eyes‑closed breathing before your next decision.",
+      "Walk a few minutes without your phone and count ten slow steps.",
+      "Drink water as a meditation — notice the temperature and gratitude.",
+      "For one conversation today, listen 80% and speak 20%.",
+      "Write one sentence you would tell your younger self, kindly."
+    ],
+    nudges: [
+      "What happens if you meet this moment without a story?",
+      "Can you relax your shoulders by 10% right now?",
+      "If this were easy, what would 'easy' do next?",
+      "Let the breath come to you — no chasing.",
+      "Notice one beautiful, ordinary thing nearby."
+    ]
+  };
+
+  // ======= Utility helpers =======
+  const el = (sel) => document.querySelector(sel);
+  const rnd = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+  const crisisKeywords = [
+    'suicide','kill myself','end my life','self harm','self-harm','i want to die','hopeless','no reason to live'
+  ];
+
+  function tokenize(s){
+    return (s||'').toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(Boolean);
+  }
+
+  function score(inputTokens, tags){
+    const set = new Set(inputTokens);
+    let sc = 0; tags.forEach(t=>{ if(set.has(t)) sc+=2; });
+    // partial matches
+    tags.forEach(t=>{
+      inputTokens.forEach(tok=>{ if(t.startsWith(tok)||tok.startsWith(t)) sc+=0.5; });
+    });
+    return sc;
+  }
+
+  function pickLesson(userText){
+    const toks = tokenize(userText);
+    let best = null, bestScore = -1;
+    oshoCorpus.lessons.forEach(ls=>{
+      const s = score(toks, ls.tags);
+      if(s>bestScore){ bestScore=s; best=ls; }
+    });
+    return best;
+  }
+
+  function pickQuote(userText){
+    const toks = tokenize(userText);
+    let best = rnd(oshoCorpus.quotes), bestScore = -1;
+    oshoCorpus.quotes.forEach(q=>{
+      const s = score(toks, q.tags);
+      if(s>bestScore){ bestScore=s; best=q; }
+    });
+    return best;
+  }
+
+  // ======= Chat rendering =======
+  const chat = el('#chat');
+  function addMsg(role, html){
+    const wrap = document.createElement('div');
+    wrap.className = `flex ${role==='user'?'justify-end':''}`;
+    const bubble = document.createElement('div');
+    bubble.className = `max-w-[85%] rounded-2xl px-4 py-3 fade-in shadow ${role==='user'?'bg-indigo-600 text-white':'bg-white'}`;
+    bubble.innerHTML = html;
+    wrap.appendChild(bubble);
+    chat.appendChild(wrap);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function sysMessage(){
+    addMsg('ai', `<div class='text-sm text-slate-700'>Welcome. I offer Osho‑inspired reflections. I don't replace professional help for medical, legal, or mental health issues. How would you like to begin?</div>`);
+  }
+
+  function crisisResponse(){
+    addMsg('ai', `<div class='text-sm text-slate-700'>I'm really sorry you're going through this. You matter, and you deserve support. I can't help with emergencies, but you can reach a local crisis line or emergency services right now. If possible, tell a trusted person nearby what you're feeling. You are not alone.</div>`);
+  }
+
+  async function respond(userText){
+    // Safety check
+    const low = userText.toLowerCase();
+    if(crisisKeywords.some(k => low.includes(k))){
+      crisisResponse();
+      return;
+    }
+
+    const quote = pickQuote(userText);
+    const lesson = pickLesson(userText);
+
+    // Build response pieces
+    const deeper = el('#cbLong').checked;
+    const parts = [];
+    if(lesson){
+      parts.push(`<div class='mb-2'><div class='font-semibold text-slate-800'>${lesson.title}</div><div class='text-sm text-slate-700'>${lesson.summary}</div></div>`);
+      parts.push(`<ol class='list-decimal pl-5 text-sm text-slate-700 space-y-1'>${lesson.steps.map(s=>`<li>${s}</li>`).join('')}</ol>`);
+      parts.push(`<div class='text-sm text-slate-600 mt-2'>${lesson.reflection}</div>`);
+    }
+    if(quote){
+      parts.push(`<div class='mt-3 text-sm italic text-slate-600'>“${quote.text}”</div>`);
+    }
+
+    if(deeper){
+      parts.push(`<div class='mt-3 text-xs text-slate-500'>Try journaling 3 lines: What is true now? What is needed? What is one tiny, kind action?</div>`);
+    }
+
+    parts.push(`<div class='mt-3 text-[11px] text-slate-400'>Osho‑inspired guidance. For medical or mental health issues, consult a qualified professional.</div>`);
+
+    await sleep(250);
+    addMsg('ai', parts.join('\n'));
+  }
+
+  // ======= Quick prompts =======
+  const prompts = [
+    'I feel stuck in life.',
+    'How do I let go of the past?',
+    'I am anxious about my career.',
+    'How can I improve my relationship?',
+    'Teach me a simple meditation.',
+    'I am afraid to make a change.'
+  ];
+
+  const qp = el('#quickPrompts');
+  prompts.forEach(p=>{
+    const b = document.createElement('button');
+    b.className = 'px-3 py-1.5 rounded-xl border text-sm hover:bg-slate-50';
+    b.textContent = p; b.addEventListener('click', ()=>{ addMsg('user', p); respond(p); });
+    qp.appendChild(b);
+  });
+
+  // ======= Practice, nudge, quote tiles =======
+  function refreshTiles(){
+    el('#practice').textContent = rnd(oshoCorpus.practices);
+    el('#nudge').textContent = rnd(oshoCorpus.nudges);
+    el('#quote').textContent = '“' + rnd(oshoCorpus.quotes).text + '”';
+  }
+
+  // ======= Export / Clear / Support =======
+  el('#btnExport').addEventListener('click', ()=>{
+    const lines = Array.from(chat.querySelectorAll('div.max-w-[85%]')).map(b=>{
+      const isUser = b.classList.contains('bg-indigo-600');
+      return (isUser ? 'You: ' : 'Guide: ') + b.textContent.replace(/\s+/g,' ').trim();
+    }).join('\n\n');
+    const blob = new Blob([lines], {type:'text/plain'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'osholife-chat.txt'; a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  el('#btnClear').addEventListener('click', ()=>{ chat.innerHTML=''; sysMessage(); });
+
+  // Support modal
+  const supportModal = el('#supportModal');
+  el('#btnSupport').addEventListener('click', ()=>{ supportModal.classList.remove('hidden'); supportModal.classList.add('flex'); });
+  el('#closeSupport').addEventListener('click', ()=>{ supportModal.classList.add('hidden'); supportModal.classList.remove('flex'); });
+  el('#shareBtn').addEventListener('click', async ()=>{
+    const shareData = { title: 'OshoLife – Gentle AI Guide', text: 'A free Osho‑inspired AI companion in your browser.', url: location.href };
+    try { await navigator.share(shareData); } catch(e) { navigator.clipboard.writeText(shareData.url); alert('Link copied!'); }
+  });
+
+  // ======= Chat form =======
+  el('#chatForm').addEventListener('submit', (e)=>{
+    e.preventDefault();
+    const text = el('#userInput').value.trim(); if(!text) return;
+    addMsg('user', text); el('#userInput').value=''; respond(text);
+  });
+
+  // ======= Init =======
+  refreshTiles(); sysMessage();
+
+  </script>
+</body>
+</html>
